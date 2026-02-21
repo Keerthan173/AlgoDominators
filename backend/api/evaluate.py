@@ -1,7 +1,7 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter  # type: ignore
+from pydantic import BaseModel  # type: ignore
 
-from backend.agents.evaluator_agent import evaluate_candidate_answer
+from backend.agents.evaluator_agent import evaluate_candidate_answer  # type: ignore
 
 router = APIRouter(tags=["evaluation"])
 

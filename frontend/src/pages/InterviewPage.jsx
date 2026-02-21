@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -7,6 +7,7 @@ import {
   fetchInterviewStatus,
   nextInterview,
   submitInterviewAnswer,
+  transcribeAudio,
 } from '../services/api'
 import { useInterviewStore } from '../store/interviewStore'
 
@@ -49,6 +50,51 @@ function InterviewPage() {
   const [autonomousMode, setAutonomousMode] = useState(true)
   const [customQuestion, setCustomQuestion] = useState('')
   const [interviewerNudge, setInterviewerNudge] = useState('')
+  const [isRecording, setIsRecording] = useState(false)
+  const mediaRecorderRef = useRef(null)
+  const audioChunksRef = useRef([])
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      mediaRecorderRef.current = recorder
+      audioChunksRef.current = []
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data)
+      }
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        setLoading(true)
+        try {
+          const result = await transcribeAudio(audioBlob)
+          if (result.transcript) {
+            setAnswerText((prev) => (prev ? prev + ' ' + result.transcript : result.transcript))
+          }
+        } catch (err) {
+          console.error('Failed to transcribe', err)
+        } finally {
+          setLoading(false)
+        }
+        stream.getTracks().forEach((track) => track.stop())
+      }
+
+      recorder.start()
+      setIsRecording(true)
+    } catch (err) {
+      console.error('Mic error', err)
+      setStatusError('Mic access denied or error.')
+    }
+  }
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop()
+      setIsRecording(false)
+    }
+  }
 
   const question = questions[currentIndex]
   const isLast = currentIndex >= questions.length - 1
@@ -265,14 +311,18 @@ function InterviewPage() {
 
   if (!interviewId || !question) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <div className="panel p-6">
-          <p className="text-slate-200">No active interview session. Start from dashboard.</p>
+      <div className="mx-auto w-full max-w-3xl px-4 py-10 animate-slide-up relative z-10">
+        <div className="panel p-8 text-center flex flex-col items-center">
+          <div className="bg-slate-800/50 p-6 rounded-full border border-white/10 mb-4 shadow-inner">
+            <svg className="w-10 h-10 text-cyan-400 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          </div>
+          <h2 className="text-2xl font-bold text-white tracking-tight">No Active Session</h2>
+          <p className="mt-2 text-slate-400 max-w-sm">There is no active interview running. Return to the dashboard to configure and launch a new agentic hiring workflow.</p>
           <button
             onClick={() => navigate('/dashboard')}
-            className="mt-4 rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white"
+            className="glass-btn-primary mt-6 tracking-wide px-8 py-2.5"
           >
-            Back to Dashboard
+            ← Return to Dashboard
           </button>
         </div>
       </div>
@@ -280,224 +330,259 @@ function InterviewPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8">
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr_1fr]">
-        <section className="panel p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-400">Candidate Snapshot</p>
-          <h2 className="mt-2 text-lg font-semibold text-white">Resume Intelligence</h2>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Candidate</p>
-            <p className="mt-1 text-sm font-medium text-white">{candidateName || 'Candidate'}</p>
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 animate-fade-in relative z-10">
+      <div className="grid gap-6 lg:grid-cols-[280px_1fr_300px] xl:grid-cols-[320px_1fr_320px]">
+        {/* LEFT PANEL */}
+        <section className="panel p-5 flex flex-col h-full">
+          <div className="mb-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#a78bfa]">Candidate Snapshot</p>
+            <h2 className="mt-1 text-xl font-bold text-white tracking-tight">Resume Intelligence</h2>
           </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Interview state</p>
-            <p className="mt-1 text-sm font-medium text-cyan-300 capitalize">{interviewState}</p>
-          </div>
+          <div className="flex-1 space-y-4 overflow-y-auto pr-1 custom-scrollbar">
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Candidate</p>
+              <p className="mt-1 text-base font-semibold text-white">{candidateName || 'Candidate'}</p>
+            </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Session timer</p>
-            <p className="mt-1 text-sm font-medium text-white">
-              {String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}:{String(elapsedSeconds % 60).padStart(2, '0')}
-            </p>
-          </div>
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5 flex justify-between items-center">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Interview state</p>
+                <p className="mt-1 text-sm font-bold text-cyan-400 capitalize">{interviewState}</p>
+              </div>
+              <div className="h-2 w-2 rounded-full bg-cyan-400 animate-glow-pulse"></div>
+            </div>
 
-          <div className="mt-3">
-            <p className="text-xs text-slate-400">Proven strengths</p>
-            <ul className="mt-1 space-y-1 text-sm text-slate-200">
-              {(resumeAnalysis?.genuine_strengths || []).slice(0, 4).map((item) => (
-                <li key={item}>• {item}</li>
-              ))}
-            </ul>
-          </div>
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Session Timer</p>
+              <p className="mt-1 text-2xl font-bold font-mono text-white tracking-tighter">
+                {String(Math.floor(elapsedSeconds / 60)).padStart(2, '0')}<span className="text-slate-500 opacity-50">:</span>{String(elapsedSeconds % 60).padStart(2, '0')}
+              </p>
+            </div>
 
-          <div className="mt-3">
-            <p className="text-xs text-slate-400">Detected risk skills</p>
-            <ul className="mt-1 space-y-1 text-sm text-amber-200">
-              {(resumeAnalysis?.attack_vectors || []).slice(0, 4).map((item) => (
-                <li key={item}>• {item}</li>
-              ))}
-            </ul>
-          </div>
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 transition hover:bg-emerald-500/10">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Proven Strengths</p>
+              <ul className="mt-2 space-y-1.5 text-xs font-medium text-emerald-100/80 leading-relaxed">
+                {(resumeAnalysis?.genuine_strengths || []).slice(0, 4).map((item) => (
+                  <li key={item} className="flex gap-2"><span className="text-emerald-500">•</span> <span>{item}</span></li>
+                ))}
+              </ul>
+            </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Resume excerpt</p>
-            <p className="mt-1 max-h-36 overflow-y-auto text-sm text-slate-200">{resumeText || 'No resume text available.'}</p>
+            <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 transition hover:bg-rose-500/10">
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-400">Detected Risk Skills</p>
+              <ul className="mt-2 space-y-1.5 text-xs font-medium text-rose-100/80 leading-relaxed">
+                {(resumeAnalysis?.attack_vectors || []).slice(0, 4).map((item) => (
+                  <li key={item} className="flex gap-2"><span className="text-rose-500">•</span> <span>{item}</span></li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">Resume Excerpt</p>
+              <p className="max-h-32 overflow-y-auto text-xs font-mono text-slate-300 bg-black/30 p-2 rounded custom-scrollbar">{resumeText || 'No resume text available.'}</p>
+            </div>
           </div>
         </section>
 
-        <section className="panel p-6">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-semibold text-white">AI Generated Next Question</h1>
-            <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">{progressLabel}</span>
-          </div>
-
-          <div className="mt-3">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-700">
-              <div className="h-full rounded-full bg-cyan-500 transition-all" style={{ width: `${progressPercent}%` }} />
+        {/* CENTER PANEL */}
+        <section className="panel p-6 sm:p-8 flex flex-col justify-between border-cyan-500/20 shadow-[0_0_40px_rgba(6,182,212,0.05)]">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <h1 className="text-2xl font-bold text-white tracking-tight">AI Generated Question</h1>
+              <span className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-300 shadow-inner">{progressLabel}</span>
             </div>
-            <div className="mt-1 flex items-center justify-between text-xs text-slate-400">
-              <span>Interview Progress</span>
-              <span>{progressPercent}%</span>
+
+            <div className="mb-6">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800 shadow-inner">
+                <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500 ease-out" style={{ width: `${progressPercent}%` }} />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <span>Interview Progress</span>
+                <span className="text-cyan-400">{progressPercent}%</span>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-6 rounded-xl border border-slate-700 bg-slate-900/70 p-4">
-            <p className="text-sm uppercase tracking-wide text-slate-400">Current Question</p>
-            <p className="mt-2 leading-7 text-white">{question.text}</p>
-          </div>
+            <div className="relative rounded-2xl border border-white/5 bg-black/30 p-6 shadow-inner pointer-events-none select-text">
+              <div className="absolute top-0 left-0 w-1 bg-cyan-500 h-full rounded-l-2xl opacity-50"></div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400/80 mb-3">Live Question</p>
+              <p className="text-lg md:text-xl font-medium leading-relaxed text-white">{question.text}</p>
+            </div>
 
-          <div className="mt-4">
-            <label className="mb-1 block text-sm text-slate-300">Transcript / Candidate Answer</label>
-            <textarea
-              value={answerText}
-              onChange={(event) => setAnswerText(event.target.value)}
-              rows={6}
-              className="w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-white outline-none transition focus:border-cyan-500"
-              placeholder="AI listening... paste transcript or type answer"
-            />
-          </div>
-
-          <div className="mt-4 flex gap-3">
-            <button
-              onClick={submitAnswer}
-              disabled={loading || !answerText.trim()}
-              className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50"
-            >
-              {loading ? 'AI evaluating response...' : 'Submit Answer to AI'}
-            </button>
-
-            <button
-              onClick={goNext}
-              disabled={!evaluation}
-              className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-medium text-slate-200 disabled:opacity-50"
-            >
-              {isLast ? 'Finish & Generate Report' : 'Apply Orchestrator Decision'}
-            </button>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">HR override question</p>
-            <div className="mt-2 flex gap-2">
-              <input
-                value={customQuestion}
-                onChange={(event) => setCustomQuestion(event.target.value)}
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500"
-                placeholder="Type your own question and override AI suggestion"
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">Transcript / Answer</label>
+                <button
+                  onClick={isRecording ? stopRecording : startRecording}
+                  className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all duration-300 ${isRecording ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.5)] animate-pulse' : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                >
+                  <div className={`h-2 w-2 rounded-full ${isRecording ? 'bg-white' : 'bg-rose-400'}`} />
+                  {isRecording ? 'Stop Recording' : 'Start Mic'}
+                </button>
+              </div>
+              <textarea
+                value={answerText}
+                onChange={(event) => setAnswerText(event.target.value)}
+                rows={6}
+                className="w-full rounded-2xl border border-white/10 bg-black/20 p-4 text-sm md:text-base text-white outline-none transition-all duration-300 placeholder:text-slate-600 focus:border-cyan-500/50 focus:bg-black/40 focus:ring-2 focus:ring-cyan-500/20 custom-scrollbar leading-relaxed"
+                placeholder="AI listening... Speak via mic or paste transcript here."
               />
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-4">
               <button
-                onClick={askCustomQuestion}
-                disabled={loading || !customQuestion.trim()}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200 disabled:opacity-50"
+                onClick={submitAnswer}
+                disabled={loading || !answerText.trim()}
+                className="glass-btn-primary flex-1 py-3 text-base shadow-[0_0_20px_rgba(6,182,212,0.3)] min-w-[200px]"
               >
-                Ask Custom
+                {loading ? (
+                  <span className="flex justify-center items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Evaluating...
+                  </span>
+                ) : 'Submit Answer to AI'}
+              </button>
+
+              <button
+                onClick={goNext}
+                disabled={!evaluation}
+                className="glass-btn py-3 text-base min-w-[200px]"
+              >
+                {isLast ? 'Finish & Generate Report' : 'Apply AI Decision'}
               </button>
             </div>
+            {statusError && <p className="mt-4 text-center text-sm font-medium text-rose-400 bg-rose-500/10 py-2 rounded-xl">{statusError}</p>}
           </div>
 
-          {statusError && <p className="mt-3 text-sm font-medium text-rose-400">{statusError}</p>}
-
-          <div className="mt-6 rounded-xl border border-slate-700 bg-slate-900/70 p-4">
-            <p className="text-sm uppercase tracking-wide text-slate-400">Previous Answers</p>
-            <div className="mt-2 max-h-52 space-y-2 overflow-y-auto pr-1">
-              {answers.length === 0 && <p className="text-sm text-slate-400">No answers yet.</p>}
-              {answers.map((item, index) => (
-                <div key={`${item.questionId}-${index}`} className="rounded-md border border-slate-700 bg-slate-800 px-3 py-2">
-                  <p className="text-xs text-slate-400">Answer {index + 1}</p>
-                  <p className="mt-1 text-sm text-slate-200 line-clamp-2">{item.text}</p>
+          <div className="mt-8 pt-6 border-t border-white/5">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4" >
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#a78bfa] mb-3">HR Override</p>
+                <div className="flex gap-2">
+                  <input
+                    value={customQuestion}
+                    onChange={(event) => setCustomQuestion(event.target.value)}
+                    className="glass-input !py-2"
+                    placeholder="Custom question..."
+                  />
+                  <button
+                    onClick={askCustomQuestion}
+                    disabled={loading || !customQuestion.trim()}
+                    className="glass-btn !py-2 bg-purple-500/20 text-purple-200 border-purple-500/30 hover:bg-purple-500/30"
+                  >
+                    Ask
+                  </button>
                 </div>
-              ))}
+              </div>
+
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4 flex flex-col h-full max-h-32">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Previous Answers</p>
+                <div className="space-y-2 overflow-y-auto pr-2 custom-scrollbar flex-1">
+                  {answers.length === 0 && <p className="text-xs text-slate-500">No answers yet.</p>}
+                  {answers.map((item, index) => (
+                    <div key={`${item.questionId}-${index}`} className="flex items-start gap-2 border-l-2 border-cyan-500/50 pl-3 py-1">
+                      <p className="text-[10px] font-bold text-slate-500 mt-0.5 w-4">#{index + 1}</p>
+                      <p className="text-xs text-slate-300/80 line-clamp-2 leading-relaxed">{item.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="panel p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-slate-400">AI Copilot</p>
-            <span className={`rounded-full px-2 py-1 text-xs ${wsConnected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
-              {wsConnected ? 'live' : 'offline'}
+        {/* RIGHT PANEL */}
+        <section className="panel p-5 flex flex-col h-full border-cyan-500/10">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#2dd4bf]">AI Copilot</p>
+            <span className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-inner ${wsConnected ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`}>
+              <div className={`w-1.5 h-1.5 rounded-full ${wsConnected ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,1)]' : 'bg-rose-400'}`}></div>
+              {wsConnected ? 'Live Connection' : 'Offline'}
             </span>
           </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Understanding level</p>
-            <p className="mt-1 text-sm font-medium text-white capitalize">{understanding || 'pending'}</p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Score bar</p>
-            <div className="mt-2 h-2 w-full rounded-full bg-slate-700">
-              <div
-                className="h-2 rounded-full bg-cyan-500"
-                style={{ width: `${Math.max(0, Math.min(100, ((score ?? 0) / 10) * 100))}%` }}
-              />
+          <div className="flex-1 space-y-4 overflow-y-auto pr-1 custom-scrollbar">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Understanding</p>
+                <p className="mt-1 text-base font-bold text-white capitalize">{understanding || 'pending'}</p>
+              </div>
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Confidence</p>
+                <p className="mt-1 text-base font-bold text-white flex items-end gap-1">
+                  {confidenceScore !== null ? confidenceScore.toFixed(2) : '-.--'} <span className="text-xs text-slate-500 mb-0.5">/1.0</span>
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-sm text-slate-200">{score ?? 0}/10</p>
-          </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Buzzword alert</p>
-            <p className={`mt-1 text-sm font-medium ${buzzwordHeavy ? 'text-amber-300' : 'text-emerald-300'}`}>
-              {buzzwordHeavy ? 'High buzzword usage detected' : 'No major buzzword inflation'}
-            </p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Confidence indicator</p>
-            <p className="mt-1 text-sm text-slate-200">{confidenceScore !== null ? confidenceScore.toFixed(2) : 'pending'}</p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Suggested follow-up</p>
-            <p className="mt-1 text-sm text-slate-200">{followUpQuestion || 'No follow-up generated yet.'}</p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Orchestrator decision</p>
-            <p className="mt-1 text-sm font-medium text-cyan-300">{nextAction}</p>
-            <p className="mt-1 text-xs text-slate-400">Mode: {autonomousMode ? 'autonomous' : 'manual'}</p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Interviewer nudge</p>
-            <p className="mt-1 text-sm text-slate-200">{interviewerNudge || 'Nudge appears after each evaluated answer.'}</p>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Skill coverage heatmap</p>
-            <div className="mt-2 h-2 w-full rounded-full bg-slate-700">
-              <div className="h-2 rounded-full bg-emerald-400" style={{ width: `${coveragePercent}%` }} />
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <div className="flex justify-between items-end mb-2">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Evaluation Score</p>
+                <span className="text-xl font-bold tracking-tight text-white leading-none">{score ?? 0}<span className="text-slate-500 text-sm">/10</span></span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-800 shadow-inner">
+                <div
+                  className={`h-full rounded-full shadow-[0_0_10px_currentColor] transition-all duration-700 ease-out ${score >= 7 ? 'bg-emerald-400 text-emerald-400' : score >= 4 ? 'bg-amber-400 text-amber-400' : 'bg-rose-400 text-rose-400'}`}
+                  style={{ width: `${Math.max(0, Math.min(100, ((score ?? 0) / 10) * 100))}%` }}
+                />
+              </div>
             </div>
-            <p className="mt-1 text-xs text-slate-300">
-              {coveragePercent}% coverage • {skillsCovered.length} covered / {remainingSkills.length} remaining
-            </p>
+
+            {evaluation && (
+              <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 transition hover:bg-cyan-500/10">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 mb-2">AI Feedback</p>
+                <p className="text-sm text-cyan-50/90 leading-relaxed">{evaluation}</p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Session Health</p>
+                <p className={`mt-1 text-xs font-bold uppercase tracking-wider ${sessionHealth === 'strong' ? 'text-emerald-400' : sessionHealth === 'risky' ? 'text-rose-400' : 'text-slate-300'}`}>
+                  {sessionHealth}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/5 bg-black/20 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Buzzwords</p>
+                <p className={`mt-1 text-[10px] font-bold tracking-wider leading-tight uppercase ${buzzwordHeavy ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  {buzzwordHeavy ? 'Excessive' : 'Normal'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#a78bfa]/20 bg-[#a78bfa]/5 p-4 transition hover:bg-[#a78bfa]/10">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#a78bfa] mb-2">Model Decision: {nextAction}</p>
+              <p className="text-xs text-white/80 leading-relaxed italic border-l-2 border-[#a78bfa]/50 pl-2">"{interviewerNudge || 'Awaiting evaluation...'}"</p>
+            </div>
+
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Follow-up Suggestion</p>
+              <p className="mt-2 text-sm text-slate-300 italic">{followUpQuestion || 'Awaiting candidate response...'}</p>
+            </div>
+
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Skill Coverage Map</p>
+                <span className="text-xs font-bold text-emerald-400">{coveragePercent}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-800">
+                <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-1000" style={{ width: `${coveragePercent}%` }} />
+              </div>
+              <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                {skillsCovered.length} Covered • {remainingSkills.length} Remaining
+              </p>
+            </div>
           </div>
 
-          <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-            <p className="text-xs text-slate-400">Session health indicator</p>
-            <p
-              className={`mt-1 text-sm font-medium ${
-                sessionHealth === 'strong' ? 'text-emerald-300' : sessionHealth === 'risky' ? 'text-rose-300' : 'text-slate-200'
-              }`}
+          <div className="mt-4 pt-4 border-t border-white/5">
+            <button
+              onClick={() => setAutonomousMode((value) => !value)}
+              className={`glass-btn w-full text-xs font-bold uppercase tracking-wider py-3 ${!autonomousMode ? 'bg-amber-500/20 text-amber-200 border-amber-500/30' : ''}`}
             >
-              {sessionHealth}
-            </p>
+              Mode: {autonomousMode ? '🤖 Autonomous AI' : '🖐️ Manual Control'}
+            </button>
           </div>
-
-          {evaluation && (
-            <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-              <p className="text-xs text-slate-400">Evaluation reasoning</p>
-              <p className="mt-1 text-sm text-slate-200">{evaluation}</p>
-            </div>
-          )}
-
-          <button
-            onClick={() => setAutonomousMode((value) => !value)}
-            className="mt-3 w-full rounded-lg border border-slate-600 px-3 py-2 text-sm font-medium text-slate-200"
-          >
-            {autonomousMode ? 'Switch to Manual Control' : 'Switch to Autonomous Control'}
-          </button>
         </section>
       </div>
     </div>

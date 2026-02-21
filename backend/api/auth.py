@@ -1,12 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, HTTPException  # type: ignore
+from pydantic import BaseModel  # type: ignore
+from sqlalchemy import select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.api.deps import get_current_user
-from backend.db import get_db_session
-from backend.models.entities import User
-from backend.services.auth_service import create_access_token, hash_password, verify_password
+from backend.api.deps import get_current_user  # type: ignore
+from backend.db import get_db_session  # type: ignore
+from backend.models.entities import User  # type: ignore
+from backend.services.auth_service import create_access_token, hash_password, verify_password  # type: ignore
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

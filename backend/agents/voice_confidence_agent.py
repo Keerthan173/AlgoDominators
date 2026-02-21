@@ -1,4 +1,4 @@
-from backend.agents.schemas import VoiceConfidenceSchema
+from backend.agents.schemas import VoiceConfidenceSchema  # type: ignore
 
 
 async def analyze_voice_confidence(transcript_text: str) -> dict:

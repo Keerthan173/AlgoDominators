@@ -1,11 +1,11 @@
 from collections import defaultdict
 
-from fastapi import WebSocket
+from fastapi import WebSocket  # type: ignore
 
 
 class WebSocketManager:
     def __init__(self):
-        self.connections: dict[int, set[WebSocket]] = defaultdict(set)
+        self.connections: dict[int, set[WebSocket]] = defaultdict(set)  # type: ignore
 
     async def connect(self, interview_id: int, websocket: WebSocket):
         await websocket.accept()

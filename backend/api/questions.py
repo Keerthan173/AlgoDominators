@@ -1,15 +1,15 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, HTTPException  # type: ignore
+from pydantic import BaseModel  # type: ignore
+from sqlalchemy import select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.agents.question_architect_agent import build_question_plan
-from backend.db import get_db_session
-from backend.models.entities import Candidate, Interview, Question
-from backend.services.config_service import get_company_config
-from backend.services.json_utils import as_dict
+from backend.agents.question_architect_agent import build_question_plan  # type: ignore
+from backend.db import get_db_session  # type: ignore
+from backend.models.entities import Candidate, Interview, Question  # type: ignore
+from backend.services.config_service import get_company_config  # type: ignore
+from backend.services.json_utils import as_dict  # type: ignore
 
 router = APIRouter(prefix="/api", tags=["questions"])
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 from urllib import error, request
 
-from dotenv import load_dotenv
+from dotenv import load_dotenv  # type: ignore
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(dotenv_path=ENV_PATH)

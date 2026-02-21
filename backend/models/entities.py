@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import JSON, DateTime, Integer, String, Text  # type: ignore
+from sqlalchemy.orm import Mapped, mapped_column  # type: ignore
 
-from backend.models.base import Base
+from backend.models.base import Base  # type: ignore
 
 
 class User(Base):

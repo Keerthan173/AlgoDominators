@@ -1,21 +1,27 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
+import sys
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI  # type: ignore
+from fastapi.middleware.cors import CORSMiddleware  # type: ignore
 
-from backend.api.analytics import router as analytics_router
-from backend.api.auth import router as auth_router
-from backend.api.company import router as company_router
-from backend.api.evaluate import router as evaluate_router
-from backend.api.health import router as health_router
-from backend.api.interview import live_router as interview_live_router
-from backend.api.interview import router as interview_router
-from backend.api.questions import router as questions_router
-from backend.api.report import router as report_router
-from backend.api.roi import router as roi_router
-from backend.api.resume import router as resume_router
-from backend.api.voice import router as voice_router
-from backend.db import init_db
+# Ensure `backend.*` imports work when launched from inside `backend/` (e.g. `uvicorn main:app`).
+if __package__ in (None, ""):
+    sys.path.append(str(Path(__file__).resolve().parent.parent))
+
+from backend.api.analytics import router as analytics_router  # type: ignore
+from backend.api.auth import router as auth_router  # type: ignore
+from backend.api.company import router as company_router  # type: ignore
+from backend.api.evaluate import router as evaluate_router  # type: ignore
+from backend.api.health import router as health_router  # type: ignore
+from backend.api.sessions import live_router as interview_live_router  # type: ignore
+from backend.api.sessions import router as interview_router  # type: ignore
+from backend.api.questions import router as questions_router  # type: ignore
+from backend.api.report import router as report_router  # type: ignore
+from backend.api.roi import router as roi_router  # type: ignore
+from backend.api.resume import router as resume_router  # type: ignore
+from backend.api.voice import router as voice_router  # type: ignore
+from backend.db import init_db  # type: ignore
 
 
 @asynccontextmanager

@@ -2,17 +2,17 @@ from typing import Any
 from io import BytesIO
 import re
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile  # type: ignore
 from pypdf import PdfReader
-from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import BaseModel  # type: ignore
+from sqlalchemy import select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.agents.resume_agent import analyze_resume
-from backend.db import get_db_session
-from backend.models.entities import Candidate, Interview
-from backend.services.config_service import get_company_config
-from backend.services.json_utils import as_dict
+from backend.agents.resume_agent import analyze_resume  # type: ignore
+from backend.db import get_db_session  # type: ignore
+from backend.models.entities import Candidate, Interview  # type: ignore
+from backend.services.config_service import get_company_config  # type: ignore
+from backend.services.json_utils import as_dict  # type: ignore
 
 router = APIRouter(prefix="/api", tags=["resume"])
 

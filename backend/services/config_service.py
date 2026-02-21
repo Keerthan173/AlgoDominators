@@ -1,9 +1,9 @@
 from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.models.entities import CompanyConfig
+from backend.models.entities import CompanyConfig  # type: ignore
 
 
 DEFAULT_COMPANY_CONFIG = {

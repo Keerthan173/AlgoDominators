@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends  # type: ignore
+from sqlalchemy import func, select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.db import get_db_session
-from backend.models.entities import Interview, SessionReport
+from backend.db import get_db_session  # type: ignore
+from backend.models.entities import Interview, SessionReport  # type: ignore
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 

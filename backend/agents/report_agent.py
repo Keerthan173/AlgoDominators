@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from backend.services.groq_service import call_llm
+from backend.services.groq_service import call_llm  # type: ignore
 
 REASONING_MODEL = "deepseek-r1-distill-llama-70b"
 

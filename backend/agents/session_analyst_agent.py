@@ -1,8 +1,8 @@
 import json
 from typing import Any
 
-from backend.agents.schemas import SessionReportSchema
-from backend.services.cerebras_service import call_cerebras_llm
+from backend.agents.schemas import SessionReportSchema  # type: ignore
+from backend.services.cerebras_service import call_cerebras_llm  # type: ignore
 
 
 async def analyze_session(

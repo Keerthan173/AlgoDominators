@@ -2,8 +2,8 @@ import json
 import re
 from typing import Any
 
-from backend.agents.schemas import ResumeAnalysisSchema
-from backend.services.groq_service import call_llm
+from backend.agents.schemas import ResumeAnalysisSchema  # type: ignore
+from backend.services.groq_service import call_llm  # type: ignore
 
 
 def _empty_analysis() -> dict[str, Any]:

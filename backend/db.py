@@ -1,7 +1,7 @@
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # type: ignore
 
-import backend.models
-from backend.models.base import Base
+import backend.models  # type: ignore
+from backend.models.base import Base  # type: ignore
 
 DATABASE_URL = "sqlite+aiosqlite:///./interviewai.db"
 

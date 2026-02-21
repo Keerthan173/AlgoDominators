@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
-from groq import Groq
+from dotenv import load_dotenv  # type: ignore
+from groq import Groq  # type: ignore
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(dotenv_path=ENV_PATH)
@@ -85,3 +85,21 @@ async def _call_with_groq(api_key: str, prompt: str, model: str) -> dict[str, An
 
 async def fast_call(prompt: str) -> dict[str, Any]:
     return await call_llm(prompt=prompt, model="llama3-8b-8192")
+
+
+async def transcribe_audio(file_bytes: bytes, filename: str) -> str:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        return "Error: Missing GROQ_API_KEY"
+
+    client = Groq(api_key=api_key)
+    try:
+        transcription = await asyncio.to_thread(
+            client.audio.transcriptions.create,
+            file=(filename, file_bytes),
+            model="whisper-large-v3",
+            response_format="text",
+        )
+        return str(transcription)
+    except Exception as error:
+        return f"Transcription error: {str(error)}"

@@ -150,3 +150,17 @@ export async function generateInterviewReport(allQuestions, allAnswers, scores) 
   })
   return response.data
 }
+
+export async function transcribeAudio(audioBlob) {
+  const formData = new FormData()
+  formData.append('audio_file', audioBlob, 'recording.webm')
+  try {
+    const response = await api.post('/api/voice/transcribe', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return response.data
+  } catch (error) {
+    console.error('Transcription error:', error)
+    return { transcript: '', error: 'Transcription failed' }
+  }
+}

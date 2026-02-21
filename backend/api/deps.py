@@ -1,10 +1,10 @@
-from fastapi import Depends, Header, HTTPException
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import Depends, Header, HTTPException  # type: ignore
+from sqlalchemy import select  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.db import get_db_session
-from backend.models.entities import User
-from backend.services.auth_service import decode_access_token
+from backend.db import get_db_session  # type: ignore
+from backend.models.entities import User  # type: ignore
+from backend.services.auth_service import decode_access_token  # type: ignore
 
 
 async def get_current_user(

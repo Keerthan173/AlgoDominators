@@ -1,13 +1,14 @@
 import json
 from typing import Any
 
-from backend.agents.schemas import OrchestratorSchema
-from backend.services.groq_service import fast_call
+from backend.agents.schemas import OrchestratorSchema  # type: ignore
+from backend.services.groq_service import fast_call  # type: ignore
 
 
 async def orchestrate_next_move(
     evaluation_result: dict[str, Any],
     voice_confidence: dict[str, Any],
+    follow_up: dict[str, Any],
     time_elapsed_minutes: int,
     skills_covered: list[str],
     remaining_skills: list[str],
@@ -19,6 +20,7 @@ async def orchestrate_next_move(
         "Return JSON only with keys next_move and reason.\n\n"
         f"Evaluation result: {json.dumps(evaluation_result, ensure_ascii=False)}\n"
         f"Voice confidence: {json.dumps(voice_confidence, ensure_ascii=False)}\n"
+        f"DepthProber follow-up: {json.dumps(follow_up, ensure_ascii=False)}\n"
         f"Time elapsed minutes: {time_elapsed_minutes}\n"
         f"Skills covered: {json.dumps(skills_covered, ensure_ascii=False)}\n"
         f"Remaining skills: {json.dumps(remaining_skills, ensure_ascii=False)}\n"

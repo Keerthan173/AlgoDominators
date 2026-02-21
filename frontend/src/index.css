@@ -2,15 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply text-slate-100;
-  background: radial-gradient(circle at top right, #0f172a 0%, #020617 55%, #020617 100%);
+@layer base {
+  body {
+    @apply text-slate-100 font-sans antialiased bg-slate-950;
+    /* Create a deep rich modern background */
+    background: 
+      radial-gradient(circle at 15% 50%, rgba(6, 182, 212, 0.08), transparent 35%),
+      radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.08), transparent 35%),
+      radial-gradient(ellipse at center, #0f172a 0%, #020617 100%);
+    background-size: cover;
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-[1.5rem] border border-slate-700/50 bg-slate-900/40 shadow-xl shadow-black/40 backdrop-blur-xl relative overflow-hidden transition-all duration-300;
+  }
+  
+  .panel::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-50 pointer-events-none;
+  }
+
+  .glass-btn {
+    @apply relative overflow-hidden rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:bg-white/10 hover:shadow-[0_0_20px_rgba(6,182,212,0.3)] active:scale-95 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  
+  .glass-btn-primary {
+    @apply relative overflow-hidden rounded-xl border border-cyan-400/30 bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-sm font-medium text-white shadow-[0_0_15px_rgba(6,182,212,0.4)] backdrop-blur-md transition-all duration-300 hover:shadow-[0_0_25px_rgba(6,182,212,0.6)] hover:brightness-110 active:scale-95 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .glass-input {
+    @apply w-full rounded-xl border border-slate-700/50 bg-slate-900/50 px-4 py-2.5 text-sm text-white shadow-inner backdrop-blur-sm transition-all duration-300 placeholder:text-slate-500 focus:border-cyan-500/50 focus:bg-slate-900/80 focus:outline-none focus:ring-2 focus:ring-cyan-500/20;
+  }
 }
 
 #root {
-  @apply min-h-screen;
-}
-
-.panel {
-  @apply rounded-2xl border border-slate-700 bg-slate-950/70 shadow-sm backdrop-blur;
+  @apply min-h-screen flex flex-col;
 }

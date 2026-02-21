@@ -1,7 +1,7 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter  # type: ignore
+from pydantic import BaseModel  # type: ignore
 
-from backend.agents.report_agent import generate_interview_report
+from backend.agents.report_agent import generate_interview_report  # type: ignore
 
 router = APIRouter(prefix="/interview", tags=["report"])
 

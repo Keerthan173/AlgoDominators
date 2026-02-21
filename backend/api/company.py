@@ -1,11 +1,11 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends  # type: ignore
+from pydantic import BaseModel, Field  # type: ignore
+from sqlalchemy.ext.asyncio import AsyncSession  # type: ignore
 
-from backend.db import get_db_session
-from backend.services.config_service import get_company_config, upsert_company_config
+from backend.db import get_db_session  # type: ignore
+from backend.services.config_service import get_company_config, upsert_company_config  # type: ignore
 
 router = APIRouter(prefix="/api/company", tags=["company"])
 

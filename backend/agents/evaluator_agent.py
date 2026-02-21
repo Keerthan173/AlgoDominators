@@ -1,7 +1,7 @@
 from typing import Any
 
-from backend.agents.schemas import EvaluatorSchema
-from backend.services.groq_service import fast_call
+from backend.agents.schemas import EvaluatorSchema  # type: ignore
+from backend.services.groq_service import fast_call  # type: ignore
 
 
 def _fallback_evaluation() -> dict[str, Any]:
