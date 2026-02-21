@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply text-slate-100;
+  background: radial-gradient(circle at top right, #0f172a 0%, #020617 55%, #020617 100%);
+}
+
+#root {
+  @apply min-h-screen;
+}
+
+.panel {
+  @apply rounded-2xl border border-slate-700 bg-slate-950/70 shadow-sm backdrop-blur;
+}

@@ -1,0 +1,107 @@
+import json
+import re
+from typing import Any
+
+from backend.agents.schemas import ResumeAnalysisSchema
+from backend.services.groq_service import call_llm
+
+
+def _empty_analysis() -> dict[str, Any]:
+    return ResumeAnalysisSchema().model_dump()
+
+
+def _safe_json(text: str) -> dict[str, Any]:
+    try:
+        return json.loads(text)
+    except Exception:
+        start = text.find("{")
+        end = text.rfind("}") + 1
+        if start != -1 and end != -1:
+            try:
+                return json.loads(text[start:end])
+            except Exception:
+                pass
+    return {}
+
+
+def _extract_evidence(resume_text: str) -> set[str]:
+    tokens = re.findall(r"[a-zA-Z0-9_+#.-]{2,}", resume_text.lower())
+    return set(tokens)
+
+
+def _compute_fallback_analysis(resume_text: str, role: str, company_requirements: dict[str, Any]) -> dict[str, Any]:
+    must_have = [str(item).strip() for item in company_requirements.get("must_have_skills", []) if str(item).strip()]
+    resume_tokens = _extract_evidence(resume_text)
+
+    matched_skills = []
+    missing_skills = []
+    for skill in must_have:
+        skill_tokens = _extract_evidence(skill)
+        if any(token in resume_tokens for token in skill_tokens):
+            matched_skills.append(skill)
+        else:
+            missing_skills.append(skill)
+
+    attack_vectors = [f"Probe: {skill} — no concrete evidence in resume" for skill in missing_skills[:4]]
+    genuine_strengths = [f"Resume mentions {skill}" for skill in matched_skills[:4]]
+    skill_evidence_map = [f"{skill}: present in resume" for skill in matched_skills[:3]]
+    candidate_profile = [f"Role: {role}", f"Skills matched: {len(matched_skills)}/{len(must_have)}"]
+    company_fit = [f"Alignment: {len(matched_skills)}/{len(must_have)} required skills"]
+    interview_strategy = [
+        "Start with strongest claimed skill and request production evidence",
+        "Probe each missing required skill with follow-up questions",
+        "Verify claims with concrete examples",
+    ]
+
+    return ResumeAnalysisSchema(
+        candidate_profile=candidate_profile,
+        skill_evidence_map=skill_evidence_map,
+        attack_vectors=attack_vectors,
+        genuine_strengths=genuine_strengths,
+        company_fit=company_fit,
+        interview_strategy=interview_strategy,
+    ).model_dump()
+
+
+def _normalize_analysis(data: Any) -> dict[str, Any]:
+    try:
+        return ResumeAnalysisSchema.model_validate(data).model_dump()
+    except Exception:
+        return _empty_analysis()
+
+
+async def analyze_resume(
+    resume_text: str,
+    role: str,
+    company_requirements_json: Any,
+) -> dict[str, Any]:
+    requirements_text = json.dumps(company_requirements_json, ensure_ascii=False)
+
+    prompt = (
+        "You are ResumeAgent. Analyze resume against company requirements.\n"
+        "Return JSON ONLY with exact keys: candidate_profile, skill_evidence_map, attack_vectors, "
+        "genuine_strengths, company_fit, interview_strategy (all as lists of strings).\n\n"
+        f"ROLE: {role}\n"
+        f"COMPANY REQUIREMENTS:\n{requirements_text}\n\n"
+        f"RESUME:\n{resume_text[:2000]}"
+    )
+
+    response = await call_llm(prompt=prompt, model="llama3-70b-8192")
+    fallback = _compute_fallback_analysis(resume_text, role, company_requirements_json or {})
+
+    if isinstance(response, dict):
+        if "error" in response:
+            return fallback
+        if "text" in response:
+            parsed = _safe_json(response.get("text", ""))
+        else:
+            parsed = response
+    else:
+        parsed = _safe_json(str(response))
+
+    normalized = _normalize_analysis(parsed)
+    for key in ["candidate_profile", "skill_evidence_map", "attack_vectors", "genuine_strengths", "company_fit", "interview_strategy"]:
+        if not normalized.get(key) or not isinstance(normalized[key], list) or len(normalized[key]) == 0:
+            normalized[key] = fallback.get(key, [])
+
+    return ResumeAnalysisSchema.model_validate(normalized).model_dump()

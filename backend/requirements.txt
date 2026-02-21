@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0
+aiosqlite
+python-jose[cryptography]
+passlib[bcrypt]
+groq
+python-dotenv
+python-multipart
+pypdf

@@ -1,0 +1,102 @@
+InterviewAI Hackathon Demo Guide
+================================
+
+Goal
+----
+Show an end-to-end autonomous hiring flow:
+1) Before interview: resume analysis vs company requirements
+2) During interview: AI copilot for dynamic questioning + scoring
+3) After interview: final hire signal + analytics
+
+
+Pre-Demo Setup (2 mins)
+------------------------
+1. Backend terminal:
+   cd /home/Hari/Hackathon_New
+   source .venv/bin/activate
+   uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+
+2. Frontend terminal:
+   cd /home/Hari/Hackathon_New/frontend
+   npm run dev -- --host 127.0.0.1 --port 5173
+
+3. Open app:
+   http://127.0.0.1:5173
+
+4. Confirm API key exists in backend/.env:
+   GROQ_API_KEY=...
+
+
+Demo Script (Presenter Walkthrough)
+-----------------------------------
+A) Login (20 sec)
+- Enter Name + Email
+- Click "Enter Dashboard"
+- Say: "This is the HR cockpit for autonomous technical interviews."
+
+B) Before Interview: Resume Intelligence (60 sec)
+- In Dashboard, focus on "During Interview" card input fields
+- Enter role (e.g., Backend Engineer)
+- Paste candidate resume text
+- Click "Start Interview"
+- Say:
+  "This triggers CompanyConfig + ResumeAgent.
+   Resume is scored against requirements.
+   If screened out, flow blocks automatically."
+
+C) During Interview: Live AI Copilot (2-3 mins)
+- On Interview page, read the generated question
+- Type candidate answer and click Submit
+- Highlight shown fields:
+  - Score
+  - Understanding level
+  - Feedback
+  - Follow-up question
+  - Orchestrator next move
+- Click Next Question
+- Repeat once more
+- Say:
+  "Each answer triggers EvaluatorAgent + VoiceConfidenceAgent (if transcript available),
+   then OrchestratorAgent decides follow-up/next/stress/close."
+
+D) End Interview + Report (60 sec)
+- On final question, click "Finish & Generate Report"
+- Say:
+  "SessionAnalystAgent compiles full-session report:
+   overall score, hire signal, reasoning, skill map, red flags, onboarding focus."
+
+E) After Interview: ROI (30 sec)
+- Back on Dashboard, point to "College ROI Intelligence"
+- Say:
+  "Post interview outcomes feed SQL analytics and ROI suggestions for next campus cycle."
+
+
+What to Emphasize to Judges
+---------------------------
+- This is a multi-agent system, not a single chatbot call.
+- Interview flow is stateful: pending -> active -> completed.
+- Real-time AI updates are broadcast via WebSocket.
+- Agent outputs are structured JSON and persisted in DB.
+- Pipeline is practical for HR: screen -> interview copilot -> hire report -> campus ROI.
+
+
+Fast Troubleshooting
+--------------------
+1. If questions look static:
+   - Ensure backend is running and Start Interview is clicked from Dashboard.
+
+2. If AI output is empty:
+   - Check backend/.env GROQ_API_KEY
+   - Restart backend after .env change.
+
+3. If frontend fails to open:
+   - Re-run:
+     cd frontend && npm install && npm run dev -- --host 127.0.0.1 --port 5173
+
+4. If backend import error appears:
+   - Start backend from project root, not from backend/ folder.
+
+
+1-Line Pitch
+------------
+"InterviewAI is an autonomous hiring copilot that screens resumes, runs adaptive technical interviews in real time, and generates actionable hiring + campus ROI insights in one workflow."
