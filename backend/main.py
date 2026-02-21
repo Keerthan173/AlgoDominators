@@ -6,7 +6,7 @@ from fastapi import FastAPI  # type: ignore
 from fastapi.middleware.cors import CORSMiddleware  # type: ignore
 
 # Ensure `backend.*` imports work when launched from inside `backend/` (e.g. `uvicorn main:app`).
-if __package__ in (None, ""):
+if __package__ in (None, ""):  # type: ignore
     sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from backend.api.analytics import router as analytics_router  # type: ignore

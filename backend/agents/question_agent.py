@@ -115,13 +115,13 @@ async def generate_questions(
     
     analysis_text = json.dumps(resume_analysis, ensure_ascii=False)
     prompt = (
-        "You are a Staff-Level Principal Engineer conducting a rigorous technical interview. "
-        "Generate 5 radically different, ultra-deep, edge-case focused technical scenarios. "
+        "You are a friendly but thorough Technical Interviewer. "
+        "Generate 5 practical, easy-to-understand, real-world technical scenarios. "
         "Rules:\n"
-        "1. NO generic architecture questions. Every question must involve specific failure modes (e.g. race conditions, memory leaks, network partitions, split-brain, specific database deadlocks).\n"
-        f"2. Explicitly frame questions around the candidate's actual claimed skills: {skills_context}. If they worked on X, break X in production and ask them to fix it.\n"
-        "3. NEVER ask 'define X' or 'how do you build Y'. Ask 'Your system is failing under X load due to Y constraint, how do you fix it without Z'.\n"
-        "4. Include aggressive, extremely technical follow-up questions targeting the inner workings of their solutions.\n"
+        "1. Keep questions relatively short (maximum 2 sentences) and conversational.\n"
+        f"2. Explicitly frame questions around the candidate's actual claimed skills: {skills_context}.\n"
+        "3. Focus on common day-to-day work scenarios rather than extreme edge cases or massive failures.\n"
+        "4. Follow-ups should be gentle probes into their thought process, not aggressive attacks.\n"
         "Return STRICT JSON only matching this exact schema: {\"questions\":[{\"question\":\"...\",\"followups\":[\"...\",\"...\"]}]}.\n\n"
         f"Role context: {role}\n"
         f"Interview duration (minutes): {duration_minutes}\n"

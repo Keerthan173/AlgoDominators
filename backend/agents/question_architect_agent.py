@@ -68,26 +68,26 @@ def _fallback_question_plan(role: str, resume_analysis: dict[str, Any]) -> dict[
     secondary_skill = skills[1] if len(skills) > 1 else "production debugging"
 
     opening = (
-        f"On your {primary_skill} project, explain one production incident with exact root cause, "
-        "query/code-path touched, and the metric change after your fix."
+        f"Hi! To get started, I see you have experience with {primary_skill}. "
+        "Could you tell me a little bit about a project you've worked on recently?"
     )
 
-    top_risk = attack_vectors[0] if attack_vectors else f"depth of hands-on ownership in {secondary_skill}"
+    top_risk = attack_vectors[0] if attack_vectors else f"hands-on experience with {secondary_skill}"
     sequences = [
-        f"Let's validate this claim: {top_risk}. Show the exact failure signal, logs, and first 3 debugging steps.",
-        f"For {primary_skill}, describe one design trade-off with concrete throughput/latency/cost numbers.",
-        f"When {secondary_skill} becomes a bottleneck, what traces, dashboards, and hypotheses do you test first?",
-        "Which specific metric changed after your fix, and how did you prove it was your change and not traffic variance?",
+        f"I'd love to hear more about your experience with {top_risk}. Could you walk me through a basic example?",
+        f"For {primary_skill}, what's a common challenge you face and how do you usually solve it?",
+        f"If {secondary_skill} is running slow, what's the first thing you typically look at?",
+        "When you fix a bug, how do you verify it's working properly before deploying?",
     ]
 
     scenarios = [
         (
-            f"A rollout touching {primary_skill} causes error rates to spike. "
-            "Detail rollback criteria, migration safety checks, and how you prevent data inconsistency."
+            f"Imagine you are adding a new feature that uses {primary_skill}. "
+            "How would you plan the development and testing phases?"
         ),
         (
-            f"Latency rises 5x in a service where {secondary_skill} is critical. "
-            "Break down your SQL/index/cache/API triage path and the first optimization you would ship."
+            f"A user reports an issue with {secondary_skill}. "
+            "Can you walk me through your typical troubleshooting steps?"
         ),
     ]
 
@@ -96,7 +96,7 @@ def _fallback_question_plan(role: str, resume_analysis: dict[str, Any]) -> dict[
         "question_sequences": sequences,
         "scenario_questions": scenarios,
         "closing_question": (
-            f"Which skill from your resume ({primary_skill} or {secondary_skill}) do you most want to level up next, and why?"
+            f"Between {primary_skill} and {secondary_skill}, which one do you enjoy working with more and why?"
         ),
         "time_distribution": ["5m opening", "20m claim-validation", "15m scenarios", "5m closing"],
     }
@@ -113,13 +113,13 @@ async def build_question_plan(
     skills_context = ", ".join([skills[i] for i in range(min(5, len(skills)))]) if skills else role
 
     prompt = (
-        "You are QuestionArchitectAgent, a merciless Principal System Architect. Design a grueling, targeted technical interview plan.\n"
+        "You are QuestionArchitectAgent, a friendly and experienced Technical Interviewer. Design a practical, conversational technical interview plan.\n"
         "Rules:\n"
-        "- Ditch all generic questions. NEVER ask standard templates like 'tell me about your most complex system'.\n"
-        f"- Explicitly frame the `opening_question` and all scenarios around the candidate's core claimed skills: {skills_context}.\n"
-        "- Focus brutally on the 'attack_vectors' from the resume analysis. Probe their weakest claims by demanding specific metrics, code-paths, and debugging steps.\n"
-        "- Instead of 'how do you design X', ask: 'A rollout touching [SPECIFIC_SKILL] caused error rates to spike. Detail the rollback criteria and traces used'.\n"
-        "- Create entirely unique scenarios involving cascading failures, race conditions, distributed deadlocks, or OOM errors based on their exact tech stack.\n"
+        "- Ditch all overly generic template questions, but keep things approachable and easy to understand.\n"
+        f"- Frame the `opening_question` and scenarios around the candidate's actual claimed skills: {skills_context}.\n"
+        "- Ask about practical implementations, daily tasks, and common problem-solving instead of aggressive edge cases.\n"
+        "- Keep the scenarios and questions very short (maximum 2 sentences) and conversational.\n"
+        "- Do not create overly complex scenarios involving cascading failures. Instead, focus on typical feature development or simple bugs.\n"
         "Return STRICT JSON only with keys: opening_question, question_sequences, scenario_questions, closing_question, time_distribution.\n\n"
         f"ROLE: {role}\n"
         f"DURATION: {duration_minutes} minutes\n"

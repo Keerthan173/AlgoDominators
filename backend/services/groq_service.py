@@ -24,7 +24,7 @@ def _extract_json(text: str) -> dict[str, Any] | None:
     if cleaned.startswith("```"):
         cleaned = cleaned.strip("`")
         if cleaned.startswith("json"):
-            cleaned = cleaned[4:].strip()
+            cleaned = cleaned[4:].strip()  # type: ignore
 
     try:
         parsed = json.loads(cleaned)
