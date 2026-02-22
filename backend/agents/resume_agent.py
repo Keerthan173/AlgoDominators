@@ -63,6 +63,54 @@ def _compute_fallback_analysis(resume_text: str, role: str, company_requirements
     ).model_dump()
 
 
+def _apply_evidence_to_analysis(
+    analysis: dict[str, Any],
+    evidence_summary: dict[str, Any] | None,
+) -> dict[str, Any]:
+    if not isinstance(evidence_summary, dict):
+        return analysis
+
+    verified = [str(item).strip() for item in evidence_summary.get("verified_strengths", []) if str(item).strip()]
+    suspicious = [str(item).strip() for item in evidence_summary.get("suspicious_claims", []) if str(item).strip()]
+    confidence = str(evidence_summary.get("confidence_level") or "").strip()
+    notes = [str(item).strip() for item in evidence_summary.get("reasoning_notes", []) if str(item).strip()]
+
+    if verified:
+        analysis["genuine_strengths"] = [*analysis.get("genuine_strengths", []), *verified[:3]]
+        analysis["skill_evidence_map"] = [*analysis.get("skill_evidence_map", []), *verified[:2]]
+
+    if suspicious:
+        analysis["attack_vectors"] = [*analysis.get("attack_vectors", []), *suspicious[:3]]
+
+    if confidence:
+        analysis["candidate_profile"] = [
+            *analysis.get("candidate_profile", []),
+            f"External evidence confidence: {confidence}",
+        ]
+
+    if notes:
+        analysis["interview_strategy"] = [
+            *analysis.get("interview_strategy", []),
+            f"Evidence notes: {notes[0]}",
+        ]
+
+    for key in ["candidate_profile", "skill_evidence_map", "attack_vectors", "genuine_strengths", "company_fit", "interview_strategy"]:
+        deduped: list[str] = []
+        seen: set[str] = set()
+        for raw in analysis.get(key, []):
+            text = str(raw).strip()
+            if not text:
+                continue
+            lower = text.lower()
+            if lower in seen:
+                continue
+            seen.add(lower)
+            deduped.append(text)
+        analysis[key] = deduped[:8]
+
+    return analysis
+
+
 def _normalize_analysis(data: Any) -> dict[str, Any]:
     try:
         return ResumeAnalysisSchema.model_validate(data).model_dump()
@@ -74,20 +122,26 @@ async def analyze_resume(
     resume_text: str,
     role: str,
     company_requirements_json: Any,
+    evidence_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     requirements_text = json.dumps(company_requirements_json, ensure_ascii=False)
+    evidence_text = json.dumps(evidence_summary or {}, ensure_ascii=False)
 
     prompt = (
         "You are ResumeAgent. Analyze resume against company requirements.\n"
+        "Reason using three signals in this order: (1) resume claims, (2) external coding evidence summary, (3) consistency gaps.\n"
+        "Use evidence to validate claims, flag suspicious inflation, and set interview depth strategy.\n"
         "Return JSON ONLY with exact keys: candidate_profile, skill_evidence_map, attack_vectors, "
         "genuine_strengths, company_fit, interview_strategy (all as lists of strings).\n\n"
         f"ROLE: {role}\n"
         f"COMPANY REQUIREMENTS:\n{requirements_text}\n\n"
+        f"EVIDENCE SUMMARY:\n{evidence_text}\n\n"
         f"RESUME:\n{resume_text[:2000]}"
     )
 
     response = await call_llm(prompt=prompt, model="llama3-70b-8192")
     fallback = _compute_fallback_analysis(resume_text, role, company_requirements_json or {})
+    fallback = _apply_evidence_to_analysis(fallback, evidence_summary)
 
     if isinstance(response, dict):
         if "error" in response:
@@ -104,4 +158,6 @@ async def analyze_resume(
         if not normalized.get(key) or not isinstance(normalized[key], list) or len(normalized[key]) == 0:
             normalized[key] = fallback.get(key, [])
 
+    normalized = ResumeAnalysisSchema.model_validate(normalized).model_dump()
+    normalized = _apply_evidence_to_analysis(normalized, evidence_summary)
     return ResumeAnalysisSchema.model_validate(normalized).model_dump()

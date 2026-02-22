@@ -44,6 +44,13 @@ class OrchestratorSchema(BaseModel):
 class SessionReportSchema(BaseModel):
     overall_score: float = 0.0
     hire_signal: str = "lean_no"
+    credibility_score: int = 0
+    resume_fit_score: int = 0
+    resume_fit_interpretation: str = "Likely inflated resume"
+    ai_reasoning_trace: list[str] = Field(default_factory=list)
+    ai_reasoning_events: list[dict[str, str]] = Field(default_factory=list)
+    pattern_observed: str = ""
+    hiring_verdict_explanation: list[str] = Field(default_factory=list)
     reasoning: list[str] = Field(default_factory=list)
     skill_map: list[str] = Field(default_factory=list)
     voice_confidence_profile: list[str] = Field(default_factory=list)

@@ -59,11 +59,18 @@ export async function uploadResume(payload) {
   return response.data
 }
 
-export async function uploadResumePdf({ name, email, role, resumeFile }) {
+export async function uploadResumePdf({ name, email, role, resumeFile, githubUsername, leetcodeStats }) {
   const form = new FormData()
   form.append('name', name)
   form.append('email', email)
   form.append('role', role)
+  if (githubUsername) {
+    form.append('github_username', githubUsername)
+  }
+  form.append('leetcode_total_solved', String(leetcodeStats?.total_solved || 0))
+  form.append('leetcode_easy', String(leetcodeStats?.easy || 0))
+  form.append('leetcode_medium', String(leetcodeStats?.medium || 0))
+  form.append('leetcode_hard', String(leetcodeStats?.hard || 0))
   form.append('resume_file', resumeFile)
 
   const response = await api.post('/api/resume/upload-pdf', form, {

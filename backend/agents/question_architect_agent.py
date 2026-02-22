@@ -107,16 +107,22 @@ async def build_question_plan(
     role: str,
     duration_minutes: int,
     company_requirements: dict[str, Any],
+    evidence_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     
     skills = _extract_skill_phrases(resume_analysis)
     skills_context = ", ".join([skills[i] for i in range(min(5, len(skills)))]) if skills else role
+    evidence_summary = evidence_summary or {}
+    evidence_strengths = [str(item).strip() for item in evidence_summary.get("verified_strengths", []) if str(item).strip()]
+    evidence_risks = [str(item).strip() for item in evidence_summary.get("suspicious_claims", []) if str(item).strip()]
 
     prompt = (
         "You are QuestionArchitectAgent, a friendly and experienced Technical Interviewer. Design a practical, conversational technical interview plan.\n"
         "Rules:\n"
         "- Ditch all overly generic template questions, but keep things approachable and easy to understand.\n"
         f"- Frame the `opening_question` and scenarios around the candidate's actual claimed skills: {skills_context}.\n"
+        "- If verified strengths are available, skip beginner-level questions for those strengths.\n"
+        "- If suspicious claims exist, include direct probing questions that ask for implementation-level proof.\n"
         "- Ask about practical implementations, daily tasks, and common problem-solving instead of aggressive edge cases.\n"
         "- Keep the scenarios and questions very short (maximum 2 sentences) and conversational.\n"
         "- Do not create overly complex scenarios involving cascading failures. Instead, focus on typical feature development or simple bugs.\n"
@@ -124,6 +130,8 @@ async def build_question_plan(
         f"ROLE: {role}\n"
         f"DURATION: {duration_minutes} minutes\n"
         f"COMPANY REQUIREMENTS:\n{json.dumps(company_requirements, ensure_ascii=False)}\n\n"
+        f"VERIFIED STRENGTHS:\n{json.dumps(evidence_strengths, ensure_ascii=False)}\n\n"
+        f"SUSPICIOUS CLAIMS:\n{json.dumps(evidence_risks, ensure_ascii=False)}\n\n"
         f"RESUME INTELLIGENCE:\n{json.dumps(resume_analysis, ensure_ascii=False)}"
     )
 

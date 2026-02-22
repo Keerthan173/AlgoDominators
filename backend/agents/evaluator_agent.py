@@ -32,16 +32,20 @@ async def evaluate_candidate_answer(
     question: str,
     candidate_answer: str,
     company_requirements_json: dict[str, Any] | None = None,
+    evidence_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     company_requirements_json = company_requirements_json or {}
+    evidence_summary = evidence_summary or {}
     prompt = (
         "You are EvaluatorAgent for a technical interview. Evaluate candidate answer. "
         "Detect shallow answer, deep understanding, and buzzword-heavy behavior. "
+        "Use evidence insights to increase scrutiny for suspicious claims and to skip basics for proven strengths. "
         "Return JSON only with exact schema: "
         '{"score":0,"understanding_level":"surface|deep","buzzword_heavy":false,"feedback":"","next_action":"probe|next_question|stress_test|close_interview"}. '
         "Score must be an integer from 0 to 10."
         "\n\n"
         f"Company requirements: {company_requirements_json}\n"
+        f"Evidence summary: {evidence_summary}\n"
         f"Question: {question}\n"
         f"Candidate Answer: {candidate_answer}"
     )

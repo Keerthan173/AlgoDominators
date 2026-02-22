@@ -23,6 +23,8 @@ function InterviewPage() {
     setCurrentQuestion,
     insertQuestionAfterCurrent,
     resumeAnalysis,
+    evidenceSummary: storeEvidenceSummary,
+    evidenceVerified: storeEvidenceVerified,
     interviewState,
     setInterviewState,
     sessionStartedAt,
@@ -51,6 +53,8 @@ function InterviewPage() {
   const [customQuestion, setCustomQuestion] = useState('')
   const [interviewerNudge, setInterviewerNudge] = useState('')
   const [isRecording, setIsRecording] = useState(false)
+  const [evidenceSummary, setEvidenceSummary] = useState(storeEvidenceSummary || null)
+  const [evidenceVerified, setEvidenceVerified] = useState(Boolean(storeEvidenceVerified))
   const mediaRecorderRef = useRef(null)
   const audioChunksRef = useRef([])
 
@@ -128,13 +132,15 @@ function InterviewPage() {
           setCurrentQuestion(status.current_question)
         }
         setSkillsCovered(Array.isArray(status.skills_covered) ? status.skills_covered : [])
+        setEvidenceSummary(status.evidence_summary || storeEvidenceSummary || null)
+        setEvidenceVerified(Boolean(status.evidence_verified || storeEvidenceVerified))
       } catch {
         // ignore status bootstrap failure
       }
     }
 
     loadStatus()
-  }, [interviewId, setCurrentQuestion, setInterviewState])
+  }, [interviewId, setCurrentQuestion, setInterviewState, storeEvidenceSummary, storeEvidenceVerified])
 
   useEffect(() => {
     if (!interviewId) return
@@ -174,6 +180,10 @@ function InterviewPage() {
           setCoveragePercent(scoreData.coverage_percent ?? 0)
           setSessionHealth(payload.session_health || 'stable')
           setInterviewState(payload.interview_state || interviewState)
+          if (payload.evidence_summary) {
+            setEvidenceSummary(payload.evidence_summary)
+            setEvidenceVerified(Boolean(payload.evidence_summary.provided))
+          }
         }
 
         if (payload.type === 'interview_completed') {
@@ -351,6 +361,13 @@ function InterviewPage() {
                 <p className="mt-1 text-sm font-bold text-cyan-400 capitalize">{interviewState}</p>
               </div>
               <div className="h-2 w-2 rounded-full bg-cyan-400 animate-glow-pulse"></div>
+            </div>
+
+            <div className={`rounded-2xl border p-4 transition ${evidenceVerified ? 'border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/20' : 'border-white/5 bg-black/20 hover:bg-white/5'}`}>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Proof of Work</p>
+              <p className={`mt-1 text-sm font-bold ${evidenceVerified ? 'text-emerald-300' : 'text-slate-300'}`}>
+                {evidenceVerified ? 'Evidence Verified' : 'Optional profiles not provided'}
+              </p>
             </div>
 
             <div className="rounded-2xl border border-white/5 bg-black/20 p-4 transition hover:bg-white/5">
@@ -570,10 +587,35 @@ function InterviewPage() {
                 <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-1000" style={{ width: `${coveragePercent}%` }} />
               </div>
               <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                {skillsCovered.length} Covered • {remainingSkills.length} Remaining
+                {skillsCovered.length} Covered | {remainingSkills.length} Remaining
               </p>
             </div>
           </div>
+
+            <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 transition hover:bg-cyan-500/10">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Evidence Insights</p>
+              <p className="mt-1 text-xs uppercase tracking-wider text-slate-400">
+                Confidence: <span className="font-bold text-white">{evidenceSummary?.confidence_level || 'low'}</span>
+              </p>
+              <div className="mt-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Verified Strengths</p>
+                <ul className="mt-1 space-y-1 text-xs text-slate-200">
+                  {(evidenceSummary?.verified_strengths || []).slice(0, 3).map((item) => (
+                    <li key={item}>- {item}</li>
+                  ))}
+                  {!(evidenceSummary?.verified_strengths || []).length && <li>- No external strengths verified yet.</li>}
+                </ul>
+              </div>
+              <div className="mt-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-rose-300">Suspicious Claims</p>
+                <ul className="mt-1 space-y-1 text-xs text-slate-200">
+                  {(evidenceSummary?.suspicious_claims || []).slice(0, 3).map((item) => (
+                    <li key={item}>- {item}</li>
+                  ))}
+                  {!(evidenceSummary?.suspicious_claims || []).length && <li>- No claim contradictions detected.</li>}
+                </ul>
+              </div>
+            </div>
 
           <div className="mt-4 pt-4 border-t border-white/5">
             <button
@@ -590,3 +632,4 @@ function InterviewPage() {
 }
 
 export default InterviewPage
+

@@ -36,6 +36,7 @@ async def generate_interview_questions(
     if profile.get("screening_decision") == "reject":
         raise HTTPException(status_code=400, detail="Candidate rejected during screening")
     resume_analysis = profile.get("resume_analysis_json", {})
+    evidence_summary = as_dict(profile.get("evidence_summary", {}))
 
     company_requirements = payload.company_requirements_json
     if company_requirements is None:
@@ -46,6 +47,7 @@ async def generate_interview_questions(
         role=payload.role,
         duration_minutes=payload.duration_minutes,
         company_requirements=company_requirements,
+        evidence_summary=evidence_summary,
     )
 
     interview = None
@@ -70,6 +72,7 @@ async def generate_interview_questions(
                 "duration_minutes": payload.duration_minutes,
                 "company_requirements_json": company_requirements,
                 "question_plan_json": question_plan,
+                "evidence_summary": evidence_summary,
                 "questions": [],
                 "current_index": 0,
                 "transcript": [],
@@ -104,6 +107,7 @@ async def generate_interview_questions(
             "duration_minutes": payload.duration_minutes,
             "company_requirements_json": company_requirements,
             "question_plan_json": question_plan,
+            "evidence_summary": evidence_summary,
             "questions": created_questions,
             "current_index": 0,
             "question_sequences": question_plan.get("question_sequences", []),
@@ -117,6 +121,7 @@ async def generate_interview_questions(
     return {
         "interview_id": interview.id,
         "question_plan_json": question_plan,
+        "evidence_summary": evidence_summary,
         "questions": created_questions,
     }
 

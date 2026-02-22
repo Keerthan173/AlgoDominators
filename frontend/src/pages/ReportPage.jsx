@@ -28,6 +28,17 @@ function ReportPage() {
   }
 
   const asList = (value) => (Array.isArray(value) ? value : [])
+  const fitScore = Number.isFinite(Number(finalReport.resume_fit_score))
+    ? Number(finalReport.resume_fit_score)
+    : 0
+  const fitInterpretation = finalReport.resume_fit_interpretation || (fitScore <= 40
+    ? 'Likely inflated resume'
+    : fitScore <= 70
+      ? 'Partially reliable'
+      : 'Highly credible candidate')
+  const reasoningEvents = asList(finalReport.ai_reasoning_events)
+  const patternObserved = finalReport.pattern_observed || ''
+  const hiringVerdictExplanation = asList(finalReport.hiring_verdict_explanation)
 
   return (
     <div className="mx-auto flex min-h-screen w-full flex-col items-center px-4 py-10 relative z-10 overflow-hidden animate-slide-up">
@@ -64,6 +75,73 @@ function ReportPage() {
           <div className="group rounded-2xl border border-white/5 bg-black/20 px-6 py-5 transition-all hover:bg-white/5">
             <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Key Strengths</p>
             <p className="mt-2 text-3xl font-bold tracking-tighter text-white group-hover:text-blue-400 transition-colors">{asList(finalReport.standout_moments).length}</p>
+          </div>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Resume Fit Score (Credibility)</p>
+              <p className="mt-1 text-sm text-slate-300">Measures authenticity of claims, not candidate talent.</p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-black tracking-tight text-white">{fitScore}<span className="text-base text-slate-400">/100</span></p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-200">{fitInterpretation}</p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">
+            0-40 Likely inflated resume | 41-70 Partially reliable | 71-100 Highly credible candidate
+          </p>
+        </div>
+
+        <div className="mt-6 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-6">
+          <h2 className="text-[10px] font-bold uppercase tracking-widest text-cyan-300 mb-3">AI Reasoning Trace</h2>
+          <p className="text-sm text-slate-300 mb-4">
+            Narrative justification of how claims, evidence, and interview depth drove the final decision.
+          </p>
+          <div className="space-y-3">
+            {reasoningEvents.length > 0 ? reasoningEvents.map((event, index) => (
+              <div key={`${event.claim}-${index}`} className="rounded-xl border border-cyan-500/15 bg-black/20 px-4 py-3">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-white">Claim: "{event.claim}"</p>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    event.impact_level === 'critical_missing'
+                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      : event.impact_level === 'moderate_concern'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  }`}>
+                    {event.impact_level || 'minor_observation'}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-300 leading-relaxed">{event.narrative || event.impact}</p>
+              </div>
+            )) : asList(finalReport.ai_reasoning_trace).length > 0 ? asList(finalReport.ai_reasoning_trace).map((item) => (
+              <p key={item} className="text-sm font-medium text-slate-200 leading-relaxed rounded-xl border border-cyan-500/15 bg-black/20 px-4 py-3">
+                {item}
+              </p>
+            )) : (
+              <p className="text-sm text-slate-400 italic">Reasoning trace will appear after full claim verification.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-6">
+            <h2 className="text-[10px] font-bold uppercase tracking-widest text-blue-300 mb-2">Pattern Observed</h2>
+            <p className="text-sm text-slate-200 leading-relaxed">
+              {patternObserved || 'Pattern synthesis will appear once multiple claim checks are available.'}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-6">
+            <h2 className="text-[10px] font-bold uppercase tracking-widest text-purple-300 mb-2">Hiring Verdict Explanation</h2>
+            <div className="space-y-2">
+              {hiringVerdictExplanation.length > 0 ? hiringVerdictExplanation.map((line) => (
+                <p key={line} className="text-sm text-slate-200 leading-relaxed">{line}</p>
+              )) : (
+                <p className="text-sm text-slate-400 italic">Final verdict explanation will appear after interview completion.</p>
+              )}
+            </div>
           </div>
         </div>
 

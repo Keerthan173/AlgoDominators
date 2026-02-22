@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -34,6 +34,13 @@ function DashboardPage() {
   const [candidateName, setCandidateName] = useState(user?.name || 'Candidate')
   const [candidateEmail, setCandidateEmail] = useState(user?.email || 'candidate@example.com')
   const [resumeFile, setResumeFile] = useState(null)
+  const [githubUsername, setGithubUsername] = useState('')
+  const [leetcodeStats, setLeetcodeStats] = useState({
+    total_solved: 0,
+    easy: 0,
+    medium: 0,
+    hard: 0,
+  })
   const [setupSaved, setSetupSaved] = useState(false)
   const [savingSetup, setSavingSetup] = useState(false)
   const [setupError, setSetupError] = useState('')
@@ -53,6 +60,50 @@ function DashboardPage() {
       .split(separator)
       .map((item) => item.trim())
       .filter(Boolean)
+
+  const parseGithubUsername = (value) => {
+    const raw = String(value || '').trim()
+    if (!raw) {
+      return { username: '', hasInput: false, isValid: true, error: '' }
+    }
+
+    const usernameRegex = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
+    if (usernameRegex.test(raw)) {
+      return { username: raw, hasInput: true, isValid: true, error: '' }
+    }
+
+    try {
+      const normalized = raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`
+      const parsed = new URL(normalized)
+      const host = parsed.hostname.toLowerCase()
+      if (host !== 'github.com' && host !== 'www.github.com') {
+        return { username: '', hasInput: true, isValid: false, error: 'Could not detect GitHub username' }
+      }
+      const segments = parsed.pathname.split('/').filter(Boolean)
+      const first = segments[0] || ''
+      if (!usernameRegex.test(first)) {
+        return { username: '', hasInput: true, isValid: false, error: 'Could not detect GitHub username' }
+      }
+      return { username: first, hasInput: true, isValid: true, error: '' }
+    } catch {
+      return { username: '', hasInput: true, isValid: false, error: 'Could not detect GitHub username' }
+    }
+  }
+
+  const normalizedLeetcodeStats = useMemo(() => ({
+    total_solved: Math.max(0, Number(leetcodeStats.total_solved || 0)),
+    easy: Math.max(0, Number(leetcodeStats.easy || 0)),
+    medium: Math.max(0, Number(leetcodeStats.medium || 0)),
+    hard: Math.max(0, Number(leetcodeStats.hard || 0)),
+  }), [leetcodeStats])
+
+  const githubParse = useMemo(() => parseGithubUsername(githubUsername), [githubUsername])
+  const leetcodeSubtotal = normalizedLeetcodeStats.easy + normalizedLeetcodeStats.medium + normalizedLeetcodeStats.hard
+  const hasLeetcodeInput = normalizedLeetcodeStats.total_solved > 0 || leetcodeSubtotal > 0
+  const leetcodeValidationError = hasLeetcodeInput && leetcodeSubtotal > normalizedLeetcodeStats.total_solved
+    ? 'Easy + Medium + Hard must be less than or equal to Total Solved.'
+    : ''
+  const evidenceReady = (githubParse.hasInput && githubParse.isValid) || (hasLeetcodeInput && !leetcodeValidationError)
 
   const buildRequirementsFromSetup = () => {
     return {
@@ -91,6 +142,16 @@ function DashboardPage() {
       return
     }
 
+    if (githubParse.hasInput && !githubParse.isValid) {
+      setStartError('Could not detect GitHub username')
+      return
+    }
+
+    if (leetcodeValidationError) {
+      setStartError(leetcodeValidationError)
+      return
+    }
+
     setLoadingStart(true)
     setStartError('')
     resetInterview()
@@ -112,6 +173,8 @@ function DashboardPage() {
           email: candidateEmail,
           role,
           resumeFile,
+          githubUsername: githubParse.username || '',
+          leetcodeStats: normalizedLeetcodeStats,
         })
       } else {
         uploaded = await uploadResume({
@@ -119,6 +182,8 @@ function DashboardPage() {
           email: candidateEmail,
           resume_text: resumeText,
           role,
+          github_username: githubParse.username || null,
+          leetcode_stats: normalizedLeetcodeStats,
         })
       }
 
@@ -128,6 +193,8 @@ function DashboardPage() {
         candidate_id: uploaded.candidate_id,
         resume_text: extractedResumeText,
         role,
+        github_username: githubParse.username || null,
+        leetcode_stats: normalizedLeetcodeStats,
       })
       setAnalysisPreview(analyzed.resume_analysis_json || null)
 
@@ -160,6 +227,8 @@ function DashboardPage() {
         questions: generated.questions || [],
         role,
         resumeAnalysis: analyzed.resume_analysis_json,
+        evidenceSummary: analyzed.evidence_summary || uploaded.evidence_summary || null,
+        evidenceVerified: analyzed.evidence_verified || uploaded.evidence_verified || false,
         resumeText: extractedResumeText,
         candidateName,
       })
@@ -362,6 +431,90 @@ function DashboardPage() {
                   placeholder="Fallback input: paste resume text when PDF is unavailable"
                 />
               </div>
+              <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">Add Coding Profiles (Optional but improves interview accuracy)</p>
+                <p className="mt-1 text-[11px] text-slate-400">This helps the AI verify experience and avoid asking irrelevant questions.</p>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">GitHub</label>
+                    <input
+                      value={githubUsername}
+                      onChange={(event) => setGithubUsername(event.target.value)}
+                      className="glass-input"
+                      placeholder="Paste GitHub username or profile link"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-500">Paste GitHub username or profile link</p>
+                    {githubParse.hasInput && githubParse.isValid && (
+                      <p className="mt-1 text-[11px] text-emerald-300">Detected username: {githubParse.username}</p>
+                    )}
+                    {githubParse.hasInput && !githubParse.isValid && (
+                      <p className="mt-1 text-[11px] text-rose-400">Could not detect GitHub username</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">LeetCode Stats</label>
+                    <p className="mb-2 text-[11px] text-slate-500">You can see these numbers on your LeetCode profile</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">Total Solved</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={leetcodeStats.total_solved}
+                        onChange={(event) => setLeetcodeStats((current) => ({ ...current, total_solved: Number(event.target.value || 0) }))}
+                        className="glass-input"
+                        placeholder="0"
+                      />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">Easy</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={leetcodeStats.easy}
+                        onChange={(event) => setLeetcodeStats((current) => ({ ...current, easy: Number(event.target.value || 0) }))}
+                        className="glass-input"
+                        placeholder="0"
+                      />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">Medium</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={leetcodeStats.medium}
+                        onChange={(event) => setLeetcodeStats((current) => ({ ...current, medium: Number(event.target.value || 0) }))}
+                        className="glass-input"
+                        placeholder="0"
+                      />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] uppercase tracking-wider text-slate-500">Hard</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={leetcodeStats.hard}
+                        onChange={(event) => setLeetcodeStats((current) => ({ ...current, hard: Number(event.target.value || 0) }))}
+                        className="glass-input"
+                        placeholder="0"
+                      />
+                      </div>
+                    </div>
+                    {leetcodeValidationError && <p className="mt-2 text-[11px] text-rose-400">{leetcodeValidationError}</p>}
+                  </div>
+                  <div className="pt-1">
+                    {evidenceReady ? (
+                      <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+                        &#10003; Evidence Ready
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold text-slate-400">
+                        Optional (interview still works)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
             <button
               onClick={startInterviewFlow}
@@ -455,3 +608,5 @@ function DashboardPage() {
 }
 
 export default DashboardPage
+
+
